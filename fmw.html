@@ -996,9 +996,9 @@
             let eventsToRender = past || window.calculateSequentialDays(eventSchedule).filter(e => e.date < window.getLocalDateString(new Date()) || e.isCleared || (e.postStatus === 'done' && e.storyStatus === 'done'));
             eventsToRender.sort((a,b) => new Date(b.date) - new Date(a.date)).forEach((e, idx) => {
                 const d = document.createElement('div'); d.className = 'p-1.5 border rounded-lg mb-1 bg-white text-[11px] shadow-sm hover:border-slate-300 transition';
-                const encDate = encodeURIComponent(e.date);
-                const encName = encodeURIComponent(e.eventName);
-                d.innerHTML = `<div class="flex justify-between items-center"><div><b class="text-indigo-900">${e.date}</b>: <span class="font-bold text-gray-800">${e.eventName}</span> <span class="text-gray-400 font-normal">📍 ${e.location || 'No Location'}</span></div><div class="flex gap-1.5"><button onclick="window.toggleHistDetail('hist-${idx}')" class="text-indigo-600 hover:text-indigo-800 font-bold text-[10px]">Details</button><button onclick="window.loadEventForEdit('${encDate}', '${encName}')" class="px-2.5 py-0.5 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded text-[10px] font-bold border border-indigo-200">Reuse</button></div></div><div id="hist-${idx}" class="hidden mt-1 p-1.5 bg-slate-50 rounded border border-slate-100 whitespace-pre-wrap text-[10px] text-slate-600 font-mono">${e.postText}</div>`;
+                const encDate = encodeURIComponent(e.date).replace(/'/g, '%27');
+                const encName = encodeURIComponent(e.eventName).replace(/'/g, '%27');
+                d.innerHTML = `<div class="flex justify-between items-center gap-2"><div><b class="text-indigo-900">${e.date}</b>: <span class="font-bold text-gray-800">${e.eventName}</span> <span class="text-gray-400 font-normal">📍 ${e.location || 'No Location'}</span></div><div class="flex items-center gap-1.5 shrink-0"><button onclick="window.toggleHistDetail('hist-${idx}')" class="text-indigo-600 hover:text-indigo-800 font-bold text-[10px]">Details</button><button onclick="window.loadEventForEdit('${encDate}', '${encName}')" class="px-2.5 py-0.5 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded text-[10px] font-bold border border-indigo-200">Reuse</button><button onclick="window.handleDeleteScheduledEvent('${encDate}', '${encName}')" title="Delete Event Permanently" class="px-2 py-0.5 bg-red-50 text-red-600 hover:bg-red-100 rounded text-[10px] font-bold border border-red-200">🗑️ Delete</button></div></div><div id="hist-${idx}" class="hidden mt-1 p-1.5 bg-slate-50 rounded border border-slate-100 whitespace-pre-wrap text-[10px] text-slate-600 font-mono">${e.postText}</div>`;
                 list.appendChild(d);
             });
             document.getElementById('emptyHistoryMessage')?.classList.toggle('hidden', eventsToRender.length > 0);
@@ -1036,7 +1036,7 @@
             Object.keys(grp).sort().forEach(dKey => {
                 const p = window.getPeriodForDate(dKey);
                 if (p !== lastP) { 
-                    const div = document.createElement('div'); div.className = 'period-divider'; const escP = encodeURIComponent(p);
+                    const div = document.createElement('div'); div.className = 'period-divider'; const escP = encodeURIComponent(p).replace(/'/g, '%27');
                     div.innerHTML = `<span>${p} Period</span><div class="flex gap-1.5 items-center justify-end"><button onclick="window.copyMonthVenueSummary(decodeURIComponent('${escP}'), 'WET')" class="border border-white/40 px-2.5 py-1 rounded bg-white/10 hover:bg-white/25 text-white font-bold text-[10px] transition shadow-sm">💦 WET Post</button><button onclick="window.copyMonthVenueSummary(decodeURIComponent('${escP}'), 'SWIMS')" class="border border-white/40 px-2.5 py-1 rounded bg-white/10 hover:bg-white/25 text-white font-bold text-[10px] transition shadow-sm">🏖️ SWIMS Post</button></div>`;
                     container.appendChild(div); lastP = p; 
                 }
@@ -1045,8 +1045,8 @@
                 const list = gDiv.querySelector('.list');
                 
                 grp[dKey].forEach(e => {
-                    const encD = encodeURIComponent(e.date);
-                    const encN = encodeURIComponent(e.eventName);
+                    const encD = encodeURIComponent(e.date).replace(/'/g, '%27');
+                    const encN = encodeURIComponent(e.eventName).replace(/'/g, '%27');
                     const eventKey = `${e.date}|${e.eventName}`;
                     const isSelected = selectedEventKeys.has(eventKey);
                     const idPost = `post-${e.date}-${e.eventName}`.replace(/[^a-z0-9]/gi, '');
@@ -1195,6 +1195,8 @@
                 selectedEventKeys.delete(`${date}|${name}`);
                 await window.saveDataToFirebase(DB_CONFIG.SCHEDULE_DB_KEY, eventSchedule);
                 window.renderScheduleList();
+                window.renderCalendarSummary();
+                window.renderHistory();
             }
         };
 
@@ -1322,7 +1324,7 @@
                 });
                 eventsHtml += `</div>`;
 
-                d.innerHTML = `<summary class="font-bold p-3 cursor-pointer list-none flex justify-between items-center hover:bg-gray-100 transition-colors"><div class="flex items-center gap-3"><span class="text-sm text-gray-800">${pName}</span><span class="text-[10px] bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full">${grp[pName].length} events</span></div><button onclick="event.preventDefault(); event.stopPropagation(); window.copyToClipboard(decodeURIComponent('${encodeURIComponent(plainText)}'))" class="text-[9px] bg-secondary text-white px-2 py-1 rounded font-bold shadow-sm hover:bg-emerald-600 transition">COPY MONTH</button></summary>${eventsHtml}`; 
+                d.innerHTML = `<summary class="font-bold p-3 cursor-pointer list-none flex justify-between items-center hover:bg-gray-100 transition-colors"><div class="flex items-center gap-3"><span class="text-sm text-gray-800">${pName}</span><span class="text-[10px] bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full">${grp[pName].length} events</span></div><button onclick="event.preventDefault(); event.stopPropagation(); window.copyToClipboard(decodeURIComponent('${encodeURIComponent(plainText).replace(/'/g, '%27')}'))" class="text-[9px] bg-secondary text-white px-2 py-1 rounded font-bold shadow-sm hover:bg-emerald-600 transition">COPY MONTH</button></summary>${eventsHtml}`; 
                 list.appendChild(d); 
             });
         };
@@ -1333,7 +1335,7 @@
             list.innerHTML = '';
             Object.entries(nameTagDatabase).filter(([n, d]) => (n.toLowerCase().includes(s) || d.tag.toLowerCase().includes(s)) && (!f || d.category === f)).sort().forEach(([n, d]) => {
                 const li = document.createElement('li'); li.className = 'compact-list-item flex justify-between items-center';
-                const escN = encodeURIComponent(n);
+                const escN = encodeURIComponent(n).replace(/'/g, '%27');
                 li.innerHTML = `<span><b>${n}</b> <span class="text-gray-400">${d.tag}</span></span><div class="flex gap-2"><button onclick="window.editTag(decodeURIComponent('${escN}'))" class="text-indigo-500 font-bold">Edit</button><button onclick="window.deleteTag(decodeURIComponent('${escN}'))" class="text-red-500 font-bold">✕</button></div>`;
                 list.appendChild(li);
             });
@@ -1343,7 +1345,7 @@
             const s = (document.getElementById('quickDbSearch')?.value || '').toLowerCase(), res = document.getElementById('quickDbSearchResults');
             if(!res) return; res.innerHTML = ''; if(!s) return;
             Object.entries(nameTagDatabase).filter(([n, d]) => n.toLowerCase().includes(s) || d.tag.toLowerCase().includes(s)).sort().forEach(([n, d]) => {
-                const escN = encodeURIComponent(n);
+                const escN = encodeURIComponent(n).replace(/'/g, '%27');
                 const d2 = document.createElement('div');
                 d2.className = 'p-1.5 flex justify-between items-center text-[10px] text-emerald-900 border-b border-emerald-50 last:border-0';
                 d2.innerHTML = `<span><b>${n}</b> <span class="text-emerald-600/70">${d.tag}</span></span><div class="flex items-center gap-1.5"><span class="text-[8px] bg-emerald-100 px-1 rounded font-bold uppercase">${d.category}</span><button onclick="window.editTag(decodeURIComponent('${escN}'))" class="text-[9px] bg-emerald-600 text-white px-1.5 py-0.5 rounded font-bold hover:bg-emerald-700 transition">Edit</button></div>`;
@@ -1490,6 +1492,8 @@
                     if (idx > -1) { result.order = eventSchedule[idx].order || 0; eventSchedule[idx] = result; }
                     else { result.order = eventSchedule.filter(e => e.date === d).reduce((max, e) => Math.max(max, e.order || 0), -1) + 1; eventSchedule.push(result); }
                 }
+                currentEditorFlyerUrl = null;
+                currentEditorIsVideo = false;
                 await window.saveDataToFirebase(DB_CONFIG.SCHEDULE_DB_KEY, eventSchedule); 
                 window.showTab('scheduler');
             } else {
