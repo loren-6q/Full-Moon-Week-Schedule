@@ -19,224 +19,118 @@
     <style>
         .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
-        .modal { transition: opacity 0.2s ease-in-out; pointer-events: none; opacity: 0; z-index: 100; }
-        .modal.active { pointer-events: auto; opacity: 1; }
     </style>
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, getDoc, collection, getDocs, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-        import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-storage.js";
-        window.fb = { initializeApp, getAuth, signInAnonymously, getFirestore, doc, setDoc, getDoc, collection, getDocs, deleteDoc, getStorage, ref, uploadBytes, getDownloadURL };
+        import { getFirestore, doc, setDoc, getDoc, collection, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        window.fb = { initializeApp, getAuth, signInAnonymously, getFirestore, doc, setDoc, getDoc, collection, getDocs };
     </script>
 </head>
 <body class="bg-slate-50 min-h-screen font-sans text-slate-800 p-3 sm:p-6">
-    <div class="max-w-6xl mx-auto space-y-5">
+    <div class="max-w-5xl mx-auto space-y-5">
         <!-- Top Header -->
-        <header class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <header class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div class="flex items-center gap-3">
-                <div class="w-11 h-11 rounded-xl bg-gradient-to-tr from-indigo-600 to-purple-600 flex items-center justify-center text-white text-2xl shadow">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-pink-500 flex items-center justify-center text-white text-xl shadow">
                     🔭
                 </div>
                 <div>
                     <div class="flex items-center gap-2">
-                        <h1 class="text-lg sm:text-xl font-black text-slate-900 tracking-tight">Full Moon Event Scout</h1>
+                        <h1 class="text-lg font-black text-slate-900 tracking-tight">IG Scout & Regulars</h1>
                         <span id="fbStatusBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">Connecting...</span>
                     </div>
-                    <p class="text-xs text-slate-500">Bulk-parse Telegram, FB messages, websites & flyers directly into your Full Moon Week schedule.</p>
+                    <p class="text-xs text-slate-500">Star priority pages, click straight to IG, and check them off for this Full Moon period.</p>
                 </div>
             </div>
             <div class="flex items-center gap-2 w-full sm:w-auto">
-                <select id="targetPeriodSelect" onchange="window.renderMissingRegularsRadar()" class="flex-grow sm:flex-grow-0 p-2 border border-indigo-200 rounded-xl text-xs font-bold text-indigo-950 bg-indigo-50/60 outline-none focus:border-indigo-500 cursor-pointer">
-                    <!-- Populated via JS -->
-                </select>
+                <select id="targetPeriodSelect" onchange="window.renderAll()" class="flex-grow sm:flex-grow-0 p-2 border border-indigo-200 rounded-xl text-xs font-bold text-indigo-950 bg-indigo-50/60 outline-none focus:border-indigo-500 cursor-pointer"></select>
                 <a href="fmw.html" class="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl shadow-sm transition whitespace-nowrap">
-                    ← Back to Scheduler
+                    ← Scheduler
                 </a>
             </div>
         </header>
 
-        <!-- Step 3: Missing Regulars Radar -->
-        <section class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-indigo-100 space-y-3">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
-                <div>
-                    <h2 class="text-sm font-black text-indigo-950 uppercase tracking-wider flex items-center gap-1.5">
-                        <span>📡</span> <span>Regulars Radar — Who's Missing?</span>
-                    </h2>
-                    <p class="text-[11px] text-slate-500">Top recurring venues from your history without an event scheduled yet for the selected Full Moon period. Click any venue to open their IG.</p>
-                </div>
-                <div class="flex items-center gap-2 text-[10px] font-bold">
-                    <span class="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200" id="missingCountBadge">0 Missing</span>
-                    <span class="px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200" id="scheduledCountBadge">0 Scheduled</span>
-                </div>
-            </div>
-
-            <!-- Missing Venues Pills -->
-            <div>
-                <div class="text-[10px] font-bold text-rose-600 uppercase mb-1.5 tracking-wider">Missing / Unscheduled Regulars (Click to Check IG):</div>
-                <div id="missingVenuesContainer" class="flex flex-wrap gap-1.5 min-h-[32px]">
-                    <span class="text-xs text-slate-400 italic">Loading schedule history...</span>
-                </div>
-            </div>
-
-            <!-- Already Scheduled Venues Pills -->
-            <details class="pt-1">
-                <summary class="text-[10px] font-bold text-emerald-700 uppercase cursor-pointer select-none hover:underline">
-                    ▸ View Already Scheduled Venues for this Period
-                </summary>
-                <div id="scheduledVenuesContainer" class="flex flex-wrap gap-1.5 mt-2"></div>
-            </details>
-        </section>
-
-        <!-- Main Workspace: Input Sources (Left) & Extracted Event Cards (Right) -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            <!-- Left Column: Bulk Text Dump & Flyer Vision -->
-            <div class="lg:col-span-5 space-y-4">
-                <!-- Mode Switcher -->
-                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-3">
-                    <div class="flex bg-slate-100 p-1 rounded-xl text-xs font-bold">
-                        <button id="modeTextBtn" onclick="window.setScoutMode('text')" class="flex-1 py-1.5 rounded-lg bg-white text-indigo-700 shadow-sm transition">
-                            📋 Bulk Text Dump
-                        </button>
-                        <button id="modeImageBtn" onclick="window.setScoutMode('image')" class="flex-1 py-1.5 rounded-lg text-slate-500 hover:text-slate-900 transition">
-                            🖼️ Flyer / Poster Vision
-                        </button>
-                    </div>
-
-                    <!-- Text Input Panel -->
-                    <div id="textInputPanel" class="space-y-3">
-                        <div class="flex justify-between items-center">
-                            <label class="text-xs font-bold text-slate-700">Paste Telegram, FB Chat, or Website Text:</label>
-                            <button onclick="document.getElementById('rawScoutText').value=''" class="text-[10px] text-slate-400 hover:text-rose-500 font-bold">Clear</button>
-                        </div>
-                        <textarea id="rawScoutText" rows="11" placeholder="Select All (Ctrl+A) and Paste (Ctrl+V) messy Telegram channel messages, Facebook chats, or event listings here...&#10;&#10;Example:&#10;🔥 NOV 23 - JUNGLE EXPERIENCE&#10;Lineup: Rob Gritton, Vakabular, Peter G&#10;24 NOV - WET Pool Party 24h Nonstop..." class="w-full p-3 border border-slate-300 rounded-xl text-xs font-mono leading-relaxed outline-none focus:border-indigo-500 custom-scrollbar"></textarea>
-                        <button onclick="window.scanTextWithAI()" id="btnScanText" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-md transition flex items-center justify-center gap-2">
-                            <span>✨</span> <span>Extract Events & Match Tag DB</span>
-                        </button>
-                    </div>
-
-                    <!-- Image Input Panel -->
-                    <div id="imageInputPanel" class="hidden space-y-3">
-                        <label class="block text-xs font-bold text-slate-700">Paste Screenshot (Ctrl+V) or Upload Flyer:</label>
-                        <div id="imageDropZone" onclick="document.getElementById('flyerFileInput').click()" class="border-2 border-dashed border-indigo-200 hover:border-indigo-400 bg-indigo-50/30 rounded-xl p-6 text-center cursor-pointer transition flex flex-col items-center justify-center min-h-[210px]">
-                            <input type="file" id="flyerFileInput" accept="image/*,video/*" class="hidden" onchange="window.handleImageUpload(event)">
-                            <div id="imagePreviewPlaceholder" class="space-y-1.5">
-                                <div class="text-3xl">📸</div>
-                                <p class="text-xs font-bold text-indigo-900">Click to select flyer image/video or press Ctrl+V anywhere</p>
-                                <p class="text-[10px] text-slate-500">Reads dates, venues, event titles, and full DJ lineups</p>
-                            </div>
-                            <img id="flyerPreviewImg" class="hidden max-h-64 rounded-lg shadow-sm object-contain" alt="Flyer Preview">
-                        </div>
-                        <div class="flex gap-2">
-                            <button onclick="window.clearFlyerImage()" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold rounded-xl">Clear</button>
-                            <button onclick="window.scanImageWithAI()" id="btnScanImage" disabled class="flex-1 py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold rounded-xl shadow-md transition flex items-center justify-center gap-2">
-                                <span>👁️</span> <span>Read Flyer & Match Tag DB</span>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Quick Tag DB Lookup Card -->
-                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-2">
-                    <h3 class="text-xs font-black text-slate-800 uppercase tracking-wider">⚡ Quick IG Handle Lookup (<span id="dbCountSpan">0</span>)</h3>
-                    <input type="text" id="quickTagLookupInput" oninput="window.renderQuickTagLookup()" placeholder="Type DJ or Venue name to open their IG..." class="w-full p-2 border border-slate-200 rounded-xl text-xs outline-none focus:border-indigo-500">
-                    <div id="quickTagLookupResults" class="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto pt-1"></div>
-                </div>
-            </div>
-
-            <!-- Right Column: Sandbox Staging Workbench -->
-            <div class="lg:col-span-7 bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 min-h-[450px] flex flex-col">
-                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 mb-4">
+        <!-- Main Checklists: Venues & DJs -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+            <!-- Frequent Venues Checklist -->
+            <section class="bg-white p-4 rounded-2xl shadow-sm border border-indigo-100 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
                     <div>
-                        <div class="flex items-center gap-2">
-                            <h2 class="text-base font-black text-slate-900">Staging Sandbox (<span id="scoutedCount">0</span>)</h2>
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">Sorted by Date ↑</span>
-                        </div>
-                        <p class="text-[11px] text-slate-500">Check off events you want, grab IG text & attach flyer per card, then push to FMW.</p>
+                        <h2 class="text-sm font-black text-indigo-950 uppercase tracking-wider flex items-center gap-1.5">
+                            <span>📍</span> <span>Frequent Venues</span>
+                        </h2>
+                        <p class="text-[11px] text-slate-500" id="venueStatsText">Loading history...</p>
                     </div>
-                    <div class="flex flex-wrap items-center gap-1.5">
-                        <button id="btnResetPushed" onclick="window.resetAllPushedFlags()" class="hidden px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold rounded-xl transition">
-                            🔄 Unlock Pushed
-                        </button>
-                        <button id="btnClearDismissed" onclick="window.clearPushedOrDismissed()" class="hidden px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold rounded-xl transition">
-                            🧹 Clear Done
-                        </button>
-                        <button id="btnAddCheckedDrafts" onclick="window.pushCheckedToSchedule()" class="hidden px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-sm transition">
-                            🚀 Push Checked (<span id="checkedCountSpan">0</span>) to FMW
-                        </button>
+                    <div class="flex items-center gap-1.5">
+                        <label class="inline-flex items-center gap-1 text-[10px] font-bold text-slate-600 cursor-pointer select-none bg-slate-50 px-2 py-1 rounded-lg border border-slate-200">
+                            <input type="checkbox" id="hideCheckedVenues" onchange="window.renderVenuesList()" class="accent-indigo-600 rounded">
+                            Hide Checked
+                        </label>
+                        <button onclick="window.resetChecked('venues')" class="px-2 py-1 text-[10px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg transition">Reset</button>
                     </div>
                 </div>
+                <input type="text" id="venueSearchInput" oninput="window.renderVenuesList()" placeholder="Filter venues..." class="w-full p-2 border border-slate-200 rounded-xl text-xs outline-none focus:border-indigo-500">
+                <div id="venuesListContainer" class="space-y-1.5 max-h-[480px] overflow-y-auto pr-1 custom-scrollbar"></div>
+            </section>
 
-                <!-- Loading Spinner -->
-                <div id="scoutLoadingState" class="hidden flex-grow flex flex-col items-center justify-center py-16 text-center space-y-3">
-                    <div class="w-10 h-10 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin"></div>
-                    <p class="text-xs font-bold text-indigo-900" id="scoutLoadingText">Analyzing events & cross-referencing your Tag Database...</p>
+            <!-- Frequent DJs Checklist -->
+            <section class="bg-white p-4 rounded-2xl shadow-sm border border-pink-100 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+                    <div>
+                        <h2 class="text-sm font-black text-pink-950 uppercase tracking-wider flex items-center gap-1.5">
+                            <span>🎧</span> <span>Frequent DJs</span>
+                        </h2>
+                        <p class="text-[11px] text-slate-500" id="djStatsText">Loading history...</p>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <label class="inline-flex items-center gap-1 text-[10px] font-bold text-slate-600 cursor-pointer select-none bg-slate-50 px-2 py-1 rounded-lg border border-slate-200">
+                            <input type="checkbox" id="hideCheckedDjs" onchange="window.renderDjsList()" class="accent-pink-600 rounded">
+                            Hide Checked
+                        </label>
+                        <button onclick="window.resetChecked('djs')" class="px-2 py-1 text-[10px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg transition">Reset</button>
+                    </div>
                 </div>
-
-                <!-- Empty State -->
-                <div id="scoutEmptyState" class="flex-grow flex flex-col items-center justify-center py-16 text-center space-y-2">
-                    <div class="text-4xl">🕵️‍♂️</div>
-                    <p class="text-sm font-bold text-slate-700">Sandbox is empty</p>
-                    <p class="text-xs text-slate-400 max-w-sm">Paste a Telegram/Facebook dump or a party flyer screenshot on the left. Events will sort chronologically into your sandbox.</p>
-                </div>
-
-                <!-- Extracted Cards List -->
-                <div id="scoutResultsList" class="space-y-4"></div>
-            </div>
+                <input type="text" id="djSearchInput" oninput="window.renderDjsList()" placeholder="Filter DJs..." class="w-full p-2 border border-slate-200 rounded-xl text-xs outline-none focus:border-pink-500">
+                <div id="djsListContainer" class="space-y-1.5 max-h-[480px] overflow-y-auto pr-1 custom-scrollbar"></div>
+            </section>
         </div>
-    </div>
 
-    <!-- Notification Toast -->
-    <div id="toastNotification" class="fixed bottom-5 right-5 bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-xl text-xs font-bold transform translate-y-20 opacity-0 transition-all duration-300 z-50 flex items-center gap-2">
-        <span id="toastIcon">✅</span>
-        <span id="toastText">Saved!</span>
-    </div>
-
-    <!-- Side-by-Side Conflict Comparison Modal -->
-    <div id="conflictModal" class="modal fixed inset-0 flex items-center justify-center bg-black/60 p-3 z-50">
-        <div class="bg-white p-5 rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] flex flex-col space-y-4" onclick="event.stopPropagation()">
-            <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+        <!-- Streamlined Quick Paste Parser -->
+        <section class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
                 <div>
-                    <h3 class="text-base font-black text-amber-700 flex items-center gap-2">⚠️ Event Already Exists in FMW Schedule</h3>
-                    <p class="text-xs text-slate-500">Compare the existing FMW event on the left with your new scouted version on the right.</p>
+                    <h2 class="text-sm font-black text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                        <span>📋</span> <span>Quick Paste → Match IG Links</span>
+                    </h2>
+                    <p class="text-[11px] text-slate-500">Paste any event list or Telegram message. Instantly matches all known Venues & DJs from your Tag DB so you can click straight to their IG.</p>
                 </div>
-                <button onclick="window.resolveConflictChoice('cancel')" class="text-slate-400 hover:text-slate-700 text-lg font-bold">✕</button>
+                <button onclick="document.getElementById('quickPasteText').value=''; window.parseQuickPaste();" class="px-2.5 py-1 text-[10px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg">Clear</button>
             </div>
-
-            <div class="grid grid-cols-2 gap-4 overflow-y-auto flex-grow pr-1">
-                <!-- Left: Existing FMW Event -->
-                <div class="p-3.5 rounded-xl border-2 border-slate-200 bg-slate-50 space-y-2 flex flex-col">
-                    <div class="flex justify-between items-center">
-                        <span class="px-2 py-0.5 rounded bg-slate-200 text-slate-800 text-[10px] font-black uppercase">Current in FMW</span>
-                        <span id="conflictOldMeta" class="text-[11px] font-mono text-slate-500"></span>
-                    </div>
-                    <div id="conflictOldTitle" class="text-sm font-black text-slate-900"></div>
-                    <div id="conflictOldLoc" class="text-xs font-bold text-slate-600"></div>
-                    <textarea id="conflictOldText" rows="12" readonly class="w-full flex-grow p-2.5 bg-white border border-slate-200 rounded-lg text-xs font-mono text-slate-700 leading-relaxed outline-none"></textarea>
-                </div>
-
-                <!-- Right: New Scouted Event -->
-                <div class="p-3.5 rounded-xl border-2 border-indigo-200 bg-indigo-50/30 space-y-2 flex flex-col">
-                    <div class="flex justify-between items-center">
-                        <span class="px-2 py-0.5 rounded bg-indigo-600 text-white text-[10px] font-black uppercase">New Scouted Event</span>
-                        <span id="conflictNewMeta" class="text-[11px] font-mono text-indigo-700"></span>
-                    </div>
-                    <div id="conflictNewTitle" class="text-sm font-black text-indigo-950"></div>
-                    <div id="conflictNewLoc" class="text-xs font-bold text-indigo-800"></div>
-                    <textarea id="conflictNewText" rows="12" readonly class="w-full flex-grow p-2.5 bg-white border border-indigo-200 rounded-lg text-xs font-mono text-slate-800 leading-relaxed outline-none"></textarea>
-                </div>
+            <textarea id="quickPasteText" rows="5" oninput="window.parseQuickPaste()" placeholder="Paste a list of events, lineups, or Telegram messages here..." class="w-full p-3 border border-slate-300 rounded-xl text-xs font-mono leading-relaxed outline-none focus:border-indigo-500 custom-scrollbar"></textarea>
+            <div id="parsedMatchesContainer" class="flex flex-wrap gap-1.5 min-h-[28px]">
+                <span class="text-xs text-slate-400 italic">Matched venues & DJs will appear here instantly as clickable IG buttons...</span>
             </div>
+        </section>
+    </div>
 
-            <div class="flex flex-wrap justify-end gap-2 pt-2 border-t border-slate-100">
-                <button onclick="window.resolveConflictChoice('cancel')" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition">
-                    Cancel Push
-                </button>
-                <button onclick="window.resolveConflictChoice('duplicate')" class="px-4 py-2 bg-indigo-100 hover:bg-indigo-200 text-indigo-800 border border-indigo-300 rounded-xl text-xs font-bold transition">
-                    ➕ Save as Duplicate
-                </button>
-                <button onclick="window.resolveConflictChoice('overwrite')" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-bold shadow-sm transition">
-                    🔄 Overwrite Existing
-                </button>
+    <div id="toastNotification" class="fixed bottom-5 right-5 bg-slate-900 text-white px-4 py-2 rounded-xl shadow-xl text-xs font-bold transform translate-y-20 opacity-0 transition-all duration-300 z-50"></div>
+
+    <!-- Manual Link IG Modal -->
+    <div id="linkIgModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4" onclick="window.closeLinkIgModal()">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[80vh] flex flex-col p-4 space-y-3" onclick="event.stopPropagation()">
+            <div class="flex items-start justify-between gap-2 border-b border-slate-100 pb-2">
+                <div class="min-w-0">
+                    <h3 class="text-sm font-black text-slate-900">Link IG Tag</h3>
+                    <p id="linkIgVenueLabel" class="text-xs text-indigo-600 font-bold truncate"></p>
+                </div>
+                <button onclick="window.closeLinkIgModal()" class="text-slate-400 hover:text-slate-600 font-bold text-lg leading-none px-1">✕</button>
+            </div>
+            <input type="text" id="linkIgSearchInput" oninput="window.renderLinkIgOptions()" placeholder="Search Tag DB by name or @handle..." class="w-full p-2 border border-slate-300 rounded-xl text-xs outline-none focus:border-indigo-500">
+            <div id="linkIgOptionsList" class="overflow-y-auto space-y-1.5 flex-grow pr-1 custom-scrollbar max-h-72"></div>
+            <div class="flex justify-end gap-2 pt-1 border-t border-slate-100">
+                <button id="unlinkIgBtn" onclick="window.unlinkVenueIg()" class="hidden px-3 py-1.5 text-[11px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg">Unlink</button>
+                <button onclick="window.closeLinkIgModal()" class="px-3 py-1.5 text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg">Cancel</button>
             </div>
         </div>
     </div>
@@ -269,737 +163,412 @@
             { date: '2027-11-13', name: 'November 2027' }, { date: '2027-12-13', name: 'December 2027' },
             { date: '2027-12-31', name: 'NYE 2027' }
         ];
-        const isCanvasPreview = window.location.hostname.includes('usercontent.goog') || window.location.protocol === 'blob:';
-        const GEMINI_API_KEY = "AQ.Ab8RN6JZnr44ueQFGzD96xv_RSkZ90EXsFgvrMqNGfREKA3h6Q";
-        const apiKey = isCanvasPreview ? "" : GEMINI_API_KEY;
-        let db = null, auth = null, storage = null;
-        let nameTagDatabase = {}, eventSchedule = [], globalTagsString = "";
-        let scoutedEvents = [], uploadedImageBase64 = null, uploadedImageMime = "image/png";
-        let resolveConflictPromise = null;
 
-        function promptConflictComparison(oldEv, newEv) {
-            const m = document.getElementById('conflictModal');
-            if (!m) return Promise.resolve('overwrite');
-            document.getElementById('conflictOldMeta').textContent = oldEv.date || '';
-            document.getElementById('conflictOldTitle').textContent = oldEv.eventName || 'Untitled';
-            document.getElementById('conflictOldLoc').textContent = `📍 ${oldEv.location || 'No Venue'}`;
-            document.getElementById('conflictOldText').value = oldEv.postText || oldEv.description || '';
+        let db = null;
+        let nameTagDatabase = {};
+        let eventSchedule = [];
+        let frequentVenues = [];
+        let frequentDjs = [];
 
-            document.getElementById('conflictNewMeta').textContent = newEv.date || '';
-            document.getElementById('conflictNewTitle').textContent = newEv.eventName || 'Untitled';
-            document.getElementById('conflictNewLoc').textContent = `📍 ${newEv.location || 'No Venue'}`;
-            document.getElementById('conflictNewText').value = newEv.postText || newEv.description || '';
+        // Saved preferences in Firestore (scout_prefs/main)
+        let scoutPrefs = {
+            starredVenues: [],
+            starredDjs: [],
+            checkedVenuesByPeriod: {},
+            checkedDjsByPeriod: {},
+            manualVenueLinks: {}
+        };
+        let activeLinkVenueKey = null;
 
-            m.classList.add('active');
-            return new Promise((resolve) => { resolveConflictPromise = resolve; });
+        function getCurrentPeriod() {
+            return document.getElementById('targetPeriodSelect')?.value || 'default';
         }
 
-        window.resolveConflictChoice = (choice) => {
-            const m = document.getElementById('conflictModal');
-            if (m) m.classList.remove('active');
-            if (resolveConflictPromise) {
-                resolveConflictPromise(choice);
-                resolveConflictPromise = null;
-            }
-        };
-
-        async function saveScheduleToFirestore() {
-            if (!db) throw new Error("Firestore not connected");
-            const { doc, setDoc, getDocs, collection, deleteDoc } = window.fb;
-            const CHUNK_SIZE = 40;
-            const totalChunks = Math.max(1, Math.ceil(eventSchedule.length / CHUNK_SIZE));
-            for (let i = 0; i < totalChunks; i++) {
-                const chunk = eventSchedule.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
-                const chunkId = `chunk_${String(i).padStart(3, '0')}`;
-                await setDoc(doc(db, 'event_schedule', chunkId), {
-                    chunkIndex: i,
-                    events: chunk,
-                    updatedAt: new Date().toISOString()
-                });
-            }
-            await setDoc(doc(db, 'event_schedule', 'meta'), {
-                totalChunks,
-                totalEvents: eventSchedule.length,
-                updatedAt: new Date().toISOString()
-            });
-            try {
-                const snap = await getDocs(collection(db, 'event_schedule'));
-                for (const d of snap.docs) {
-                    if (d.id === 'main') {
-                        await deleteDoc(doc(db, 'event_schedule', d.id));
-                    } else if (d.id.startsWith('chunk_')) {
-                        const idx = parseInt(d.id.replace('chunk_', ''), 10);
-                        if (!isNaN(idx) && idx >= totalChunks) {
-                            await deleteDoc(doc(db, 'event_schedule', d.id));
-                        }
-                    }
-                }
-            } catch (e) {}
-            try {
-                localStorage.setItem('fmw_cache_schedule', JSON.stringify(eventSchedule));
-            } catch (e) {}
+        function showToast(msg) {
+            const t = document.getElementById('toastNotification');
+            t.textContent = msg;
+            t.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => t.classList.add('translate-y-20', 'opacity-0'), 2200);
         }
 
-        window.showToast = (msg, icon = "✅") => {
-            const toast = document.getElementById('toastNotification');
-            document.getElementById('toastText').textContent = msg;
-            document.getElementById('toastIcon').textContent = icon;
-            toast.classList.remove('translate-y-20', 'opacity-0');
-            setTimeout(() => toast.classList.add('translate-y-20', 'opacity-0'), 3500);
-        };
-
-        window.getPeriodForDate = (iso) => {
-            if (!iso) return "Other";
-            const evD = new Date(iso + 'T00:00:00');
-            for (let p of PEAK_DATES) {
-                if (Math.abs(evD - new Date(p.date + 'T00:00:00')) / 8.64e7 <= 10) return p.name;
-            }
-            return "Other";
-        };
-
-        window.setScoutMode = (mode) => {
-            const isText = mode === 'text';
-            document.getElementById('textInputPanel').classList.toggle('hidden', !isText);
-            document.getElementById('imageInputPanel').classList.toggle('hidden', isText);
-            document.getElementById('modeTextBtn').className = isText ? "flex-1 py-1.5 rounded-lg bg-white text-indigo-700 shadow-sm transition" : "flex-1 py-1.5 rounded-lg text-slate-500 hover:text-slate-900 transition";
-            document.getElementById('modeImageBtn').className = !isText ? "flex-1 py-1.5 rounded-lg bg-white text-indigo-700 shadow-sm transition" : "flex-1 py-1.5 rounded-lg text-slate-500 hover:text-slate-900 transition";
-        };
-
-        window.handleImageUpload = (event) => {
-            const file = event.target.files?.[0];
-            if (!file) return;
-            processImageFile(file);
-        };
-
-        function processImageFile(file) {
-            uploadedImageMime = file.type || "image/png";
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                const dataUrl = e.target.result;
-                uploadedImageBase64 = dataUrl.split(',')[1];
-                const img = document.getElementById('flyerPreviewImg');
-                img.src = dataUrl;
-                img.classList.remove('hidden');
-                document.getElementById('imagePreviewPlaceholder').classList.add('hidden');
-                document.getElementById('btnScanImage').disabled = false;
-                window.setScoutMode('image');
-            };
-            reader.readAsDataURL(file);
-        }
-
-        window.clearFlyerImage = () => {
-            uploadedImageBase64 = null;
-            document.getElementById('flyerFileInput').value = "";
-            document.getElementById('flyerPreviewImg').classList.add('hidden');
-            document.getElementById('imagePreviewPlaceholder').classList.remove('hidden');
-            document.getElementById('btnScanImage').disabled = true;
-        };
-
-        function setLoading(isLoading, text = "Analyzing...") {
-            document.getElementById('scoutLoadingState').classList.toggle('hidden', !isLoading);
-            document.getElementById('scoutLoadingText').textContent = text;
-            if (isLoading) {
-                document.getElementById('scoutEmptyState').classList.add('hidden');
-            }
-        }
-
-        async function callGeminiScout(userPrompt, base64Image = null, mimeType = "image/png") {
-            const todayIso = new Date().toISOString().split('T')[0];
-            const knownVenues = Object.entries(nameTagDatabase)
-                .filter(([, d]) => d.category === 'Venue' || d.category === 'Presenter')
-                .map(([n]) => n)
-                .slice(0, 80)
-                .join(', ');
-
-            const systemPrompt = `You are an expert Koh Phangan party & event scout for Full Moon Week. Today's date is ${todayIso}.
-Extract EVERY distinct party/event from the input into a clean JSON array.
-Rules:
-1. Convert all dates into strict YYYY-MM-DD format. If year is omitted, assume the next upcoming occurrence relative to ${todayIso}.
-2. Match venue names cleanly (Known Koh Phangan venues include: ${knownVenues}).
-3. Extract all DJs/artists listed on the lineup into the "lineup" array.
-4. Keep "rawDescription" clean and readable with promo text and lineup details.
-5. Output ONLY a valid JSON array matching this exact schema:
-[
-  {
-    "date": "YYYY-MM-DD",
-    "eventName": "Party Title",
-    "location": "Venue Name",
-    "lineup": ["DJ 1", "DJ 2"],
-    "rawDescription": "Clean promo caption & lineup"
-  }
-]`;
-
-            const parts = [{ text: userPrompt }];
-            if (base64Image) {
-                parts.push({ inlineData: { mimeType: mimeType, data: base64Image } });
-            }
-
-            const payload = {
-                contents: [{ role: 'user', parts }],
-                systemInstruction: { parts: [{ text: systemPrompt }] },
-                generationConfig: { responseMimeType: "application/json" }
-            };
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
-            const response = await fetch(url, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            });
-
-            if (!response.ok) {
-                let errDetail = `HTTP ${response.status}`;
-                try {
-                    const errJson = await response.json();
-                    if (errJson?.error?.message) errDetail += `: ${errJson.error.message}`;
-                } catch (e) {}
-                throw new Error(`Gemini API ${errDetail}`);
-            }
-            const data = await response.json();
-            const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || "[]";
-            return JSON.parse(rawText);
-        }
-
-        function enrichWithTagDB(extractedList) {
-            return (extractedList || []).map(ev => {
-                const matchedHandles = [];
-                const seenTags = new Set();
-                const searchBlob = `${ev.eventName || ''} ${ev.location || ''} ${(ev.lineup || []).join(' ')} ${ev.rawDescription || ''}`.toLowerCase();
-
-                Object.entries(nameTagDatabase).forEach(([name, info]) => {
-                    if (!name || !info.tag) return;
-                    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-                    if (new RegExp(`\\b${escaped}\\b`, 'i').test(searchBlob)) {
-                        const cleanHandle = info.tag.replace(/^@/, '');
-                        if (!seenTags.has(cleanHandle.toLowerCase())) {
-                            seenTags.add(cleanHandle.toLowerCase());
-                            matchedHandles.push({
-                                name,
-                                tag: info.tag,
-                                category: info.category || 'Other',
-                                igUrl: `https://www.instagram.com/${cleanHandle}/`
-                            });
-                        }
-                    }
-                });
-
-                return {
-                    id: `scout_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-                    date: ev.date || new Date().toISOString().split('T')[0],
-                    eventName: ev.eventName || "Untitled Event",
-                    location: ev.location || "",
-                    lineup: Array.isArray(ev.lineup) ? ev.lineup : [],
-                    rawDescription: ev.rawDescription || "",
-                    matchedHandles,
-                    selected: true,
-                    pushed: false,
-                    flyerDataUrl: null,
-                    flyerUrl: null,
-                    isVideo: false
-                };
-            });
-        }
-
-        async function saveSandboxToFirebase() {
+        async function savePrefs() {
             if (!db) return;
             try {
                 const { doc, setDoc } = window.fb;
-                const serializable = scoutedEvents.map(e => ({ ...e, flyerDataUrl: null }));
-                await setDoc(doc(db, 'scout_sandbox', 'main'), {
-                    events: serializable,
+                await setDoc(doc(db, 'scout_prefs', 'main'), {
+                    ...scoutPrefs,
                     updatedAt: new Date().toISOString()
                 });
             } catch (e) {
-                console.warn("Sandbox sync notice:", e);
+                console.warn("Could not save scout prefs:", e);
             }
         }
 
-        function deduplicateSandboxList(list) {
-            const unique = [];
-            const seen = new Set();
-            for (const item of list) {
-                const normName = (item.eventName || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-                const normLoc = (item.location || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-                const key = `${item.date}|${normName || normLoc}`;
-                if (!seen.has(key)) {
-                    seen.add(key);
-                    unique.push(item);
-                }
+        function getPeriodForDate(iso) {
+            if (!iso) return 'Other';
+            const evD = new Date(iso + 'T00:00:00');
+            for (const p of PEAK_DATES) {
+                if (Math.abs(evD - new Date(p.date + 'T00:00:00')) / 8.64e7 <= 10) return p.name;
             }
-            return unique;
+            return 'Other';
         }
 
-        function mergeAndSortSandbox(newItems) {
-            const combined = [...scoutedEvents, ...(Array.isArray(newItems) ? newItems : [])];
-            scoutedEvents = deduplicateSandboxList(combined);
-            scoutedEvents.sort((a, b) => (a.date || '9999-99-99').localeCompare(b.date || '9999-99-99'));
-            saveSandboxToFirebase();
-            window.renderScoutedResults();
+        function cleanHandle(tag) {
+            if (!tag) return '';
+            const trimmed = tag.trim();
+            if (trimmed.includes('instagram.com/')) {
+                const m = trimmed.match(/instagram\.com\/([a-zA-Z0-9._]+)/i);
+                return m ? m[1] : '';
+            }
+            return trimmed.replace(/^@/, '').trim();
         }
 
-        window.scanTextWithAI = async () => {
-            const raw = (document.getElementById('rawScoutText')?.value || '').trim();
-            if (!raw) {
-                window.showToast("Paste some text first!", "⚠️");
-                return;
-            }
-            setLoading(true, "Extracting events from text & sorting by date...");
-            try {
-                const results = await callGeminiScout(`Extract all party/event announcements from this raw text dump:\n\n${raw}`);
-                const enriched = enrichWithTagDB(results);
-                mergeAndSortSandbox(enriched);
-                document.getElementById('rawScoutText').value = '';
-                window.showToast(`Added ${enriched.length} event(s) to Sandbox!`);
-            } catch (err) {
-                console.error(err);
-                window.showToast("Error scanning text: " + err.message, "❌");
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        window.scanImageWithAI = async () => {
-            if (!uploadedImageBase64) return;
-            setLoading(true, "Reading flyer text & matching DJs/venues...");
-            try {
-                const results = await callGeminiScout("Read this party flyer/poster and extract the event details and full DJ lineup.", uploadedImageBase64, uploadedImageMime);
-                const enriched = enrichWithTagDB(results);
-                if (enriched.length > 0 && uploadedImageBase64) {
-                    enriched[0].flyerDataUrl = `data:${uploadedImageMime};base64,${uploadedImageBase64}`;
-                    enriched[0].isVideo = uploadedImageMime.startsWith('video/');
-                }
-                mergeAndSortSandbox(enriched);
-                window.clearFlyerImage();
-                window.showToast(`Extracted ${enriched.length} event(s) from flyer!`);
-            } catch (err) {
-                console.error(err);
-                window.showToast("Error reading flyer: " + err.message, "❌");
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        window.attachFlyerToCard = (idx, file) => {
-            if (!file || !scoutedEvents[idx]) return;
-            const isVideo = file.type.startsWith('video/');
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                scoutedEvents[idx].flyerDataUrl = e.target.result;
-                scoutedEvents[idx].flyerUrl = null;
-                scoutedEvents[idx].isVideo = isVideo;
-                window.renderScoutedResults();
-                window.showToast(`Attached ${isVideo ? 'video' : 'flyer'} to "${scoutedEvents[idx].eventName}"`, "🖼️");
-            };
-            reader.readAsDataURL(file);
-        };
-
-        window.extractTextFromCardFlyer = async (idx) => {
-            const ev = scoutedEvents[idx];
-            if (!ev || !ev.flyerDataUrl || ev.isVideo) return;
-            setLoading(true, `Reading flyer for "${ev.eventName}"...`);
-            try {
-                const [header, b64] = ev.flyerDataUrl.split(',');
-                const mime = header.match(/:(.*?);/)?.[1] || 'image/png';
-                const results = await callGeminiScout("Extract the clean promo caption, lineup, and details from this event poster.", b64, mime);
-                if (results && results[0]) {
-                    if (results[0].rawDescription) ev.rawDescription = results[0].rawDescription;
-                    if (results[0].location && !ev.location) ev.location = results[0].location;
-                    const reEnriched = enrichWithTagDB([ev])[0];
-                    ev.matchedHandles = reEnriched.matchedHandles;
-                    saveSandboxToFirebase();
-                    window.renderScoutedResults();
-                    window.showToast("Flyer text & tags extracted!", "✨");
-                }
-            } catch (err) {
-                window.showToast("Flyer read error: " + err.message, "❌");
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        window.autoTagCardDescription = (idx) => {
-            const ev = scoutedEvents[idx];
-            if (!ev) return;
-            let text = ev.rawDescription || '';
-            Object.entries(nameTagDatabase)
-                .sort((a, b) => b[0].length - a[0].length)
-                .forEach(([name, info]) => {
-                    if (!name || !info.tag) return;
-                    const reg = new RegExp(`(\\b${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b)`, 'gi');
-                    if (reg.test(text) && !text.toLowerCase().includes(info.tag.toLowerCase())) {
-                        text = text.replace(reg, `$1 ${info.tag}`);
-                    }
-                });
-            ev.rawDescription = text;
-            const reEnriched = enrichWithTagDB([ev])[0];
-            ev.matchedHandles = reEnriched.matchedHandles;
-            saveSandboxToFirebase();
-            window.renderScoutedResults();
-            window.showToast("Auto-tagged description!", "🏷️");
-        };
-
-        async function uploadFlyerToFirebaseStorage(ev) {
-            if (ev.flyerUrl) return ev.flyerUrl;
-            if (!ev.flyerDataUrl) return null;
-            if (!storage) {
-                throw new Error("Firebase Storage is not initialized.");
-            }
-            const { ref, uploadBytes, getDownloadURL } = window.fb;
-            const res = await fetch(ev.flyerDataUrl);
-            const blob = await res.blob();
-            const ext = ev.isVideo ? 'mp4' : (blob.type.split('/')[1] || 'jpg');
-            const safeName = `${ev.date}_${ev.eventName.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_${Date.now()}.${ext}`;
-            const storageRef = ref(storage, `flyers/${safeName}`);
-            const uploadTask = uploadBytes(storageRef, blob, { contentType: blob.type }).then(() => getDownloadURL(storageRef));
-            const timeoutTask = new Promise((_, reject) => setTimeout(() => reject(new Error("Storage upload timed out. Make sure Storage Rules allow 'write: if request.auth != null;' in Firebase Console → Storage → Rules.")), 12000));
-            const downloadUrl = await Promise.race([uploadTask, timeoutTask]);
-            ev.flyerUrl = downloadUrl;
-            return downloadUrl;
-        }
-
-        async function refreshLatestScheduleFromFirestore() {
-            if (!db) return;
-            const { getDocs, collection } = window.fb;
-            const schedSnaps = await getDocs(collection(db, 'event_schedule'));
-            const chunks = [];
-            schedSnaps.forEach(d => {
-                if (d.id.startsWith('chunk_')) chunks.push(d.data());
-                else if (d.id === 'main' && d.data().events) chunks.push({ chunkIndex: 0, events: d.data().events });
-            });
-            chunks.sort((a, b) => (a.chunkIndex || 0) - (b.chunkIndex || 0));
-            const fresh = [];
-            chunks.forEach(c => { if (Array.isArray(c.events)) fresh.push(...c.events); });
-            if (fresh.length > 0) {
-                eventSchedule = fresh;
-            }
-        }
-
-        window.pushSingleToSchedule = async (idx, skipSave = false) => {
-            const ev = scoutedEvents[idx];
-            if (!ev) return false;
-            try {
-                if (!db) {
-                    throw new Error("Not connected to Firebase yet. Wait a second and try again.");
-                }
-
-                await refreshLatestScheduleFromFirestore();
-
-                let uploadedUrl = ev.flyerUrl || null;
-                if (ev.flyerDataUrl && !uploadedUrl) {
-                    window.showToast(`Uploading ${ev.isVideo ? 'video' : 'flyer'} for "${ev.eventName}"...`, "⏳");
-                    try {
-                        uploadedUrl = await uploadFlyerToFirebaseStorage(ev);
-                    } catch (storageErr) {
-                        console.error("Flyer upload failed:", storageErr);
-                        window.showToast(`Storage blocked flyer (${storageErr.message}). Saving event text without media...`, "⚠️");
-                    }
-                }
-
-                const dFriendly = new Date(ev.date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
-                const hashes = [...new Set((globalTagsString.match(/#\w+/g) || []).map(t => t.toLowerCase()))].join(' ');
-                const desc = (ev.rawDescription || '').trim();
-                const postText = `🌕Full Moon Week - Day X🌕\n🗓 DATE: ${dFriendly}\n🎉 EVENT: ${ev.eventName}\n📍 LOCATION: ${ev.location || 'Koh Phangan'}\n\n${desc}${hashes ? '\n\n' + hashes : ''}`;
-                const tagsOnly = (ev.matchedHandles || []).map(h => h.tag).join('\n');
-                const hasMedia = Boolean(uploadedUrl);
-                const isReady = Boolean(desc && hasMedia);
-
-                const newScheduleObj = {
-                    eventName: ev.eventName,
-                    date: ev.date,
-                    location: ev.location || 'Koh Phangan',
-                    postText,
-                    description: desc,
-                    tagsOnly,
-                    extraTags: '',
-                    order: eventSchedule.filter(e => e.date === ev.date).length,
-                    excludedNames: [],
-                    textStatus: isReady ? 'ready' : 'draft',
-                    isDraft: !isReady,
-                    postStatus: 'pending',
-                    storyStatus: 'pending',
-                    mediaStatus: hasMedia ? 'done' : 'pending',
-                    flyerUrl: uploadedUrl,
-                    isVideo: Boolean(ev.isVideo),
-                    isCleared: false
-                };
-
-                const existingIdx = eventSchedule.findIndex(e =>
-                    e.date === ev.date &&
-                    (e.eventName.toLowerCase() === ev.eventName.toLowerCase() ||
-                    (ev.location && e.location && e.location.toLowerCase() === ev.location.toLowerCase()))
-                );
-
-                if (existingIdx > -1) {
-                    const choice = await promptConflictComparison(eventSchedule[existingIdx], newScheduleObj);
-                    if (choice === 'cancel') return false;
-                    if (choice === 'overwrite') {
-                        newScheduleObj.order = eventSchedule[existingIdx].order || 0;
-                        eventSchedule[existingIdx] = newScheduleObj;
-                    } else if (choice === 'duplicate') {
-                        newScheduleObj.eventName = `${newScheduleObj.eventName} (2)`;
-                        eventSchedule.push(newScheduleObj);
-                    }
-                } else {
-                    eventSchedule.push(newScheduleObj);
-                }
-
-                ev.pushed = true;
-                ev.selected = false;
-
-                if (!skipSave) {
-                    await saveScheduleToFirestore();
-                    await saveSandboxToFirebase();
-                    window.renderScoutedResults();
-                    window.renderMissingRegularsRadar();
-                    window.showToast(`Pushed "${ev.eventName}" (${ev.date}) to FMW!`, "🚀");
-                }
-                return true;
-            } catch (err) {
-                console.error("Push error:", err);
-                window.showToast("Push failed: " + err.message, "❌");
-                return false;
-            }
-        };
-
-        window.pushCheckedToSchedule = async () => {
-            const indices = scoutedEvents.map((e, i) => (e.selected && !e.pushed ? i : -1)).filter(i => i !== -1);
-            if (indices.length === 0) return;
-            let pushedCount = 0;
-            for (const i of indices) {
-                const ok = await window.pushSingleToSchedule(i, true);
-                if (ok) pushedCount++;
-            }
-            if (pushedCount > 0) {
-                await saveScheduleToFirestore();
-                await saveSandboxToFirebase();
-                window.renderScoutedResults();
-                window.renderMissingRegularsRadar();
-                window.showToast(`Pushed ${pushedCount} event(s) to FMW!`, "🚀");
-            }
-        };
-
-        window.removeSandboxItem = (idx) => {
-            scoutedEvents.splice(idx, 1);
-            saveSandboxToFirebase();
-            window.renderScoutedResults();
-        };
-
-        window.clearPushedOrDismissed = () => {
-            scoutedEvents = scoutedEvents.filter(e => !e.pushed);
-            saveSandboxToFirebase();
-            window.renderScoutedResults();
-        };
-
-        window.renderScoutedResults = () => {
-            const list = document.getElementById('scoutResultsList');
-            const empty = document.getElementById('scoutEmptyState');
-            const countSpan = document.getElementById('scoutedCount');
-            const checkedSpan = document.getElementById('checkedCountSpan');
-            const btnPushChecked = document.getElementById('btnAddCheckedDrafts');
-            const btnClearDone = document.getElementById('btnClearDismissed');
-            const btnResetPushed = document.getElementById('btnResetPushed');
-
-            if (!list) return;
-            countSpan.textContent = scoutedEvents.length;
-            const checkedCount = scoutedEvents.filter(e => e.selected).length;
-            const doneCount = scoutedEvents.filter(e => e.pushed).length;
-            checkedSpan.textContent = checkedCount;
-            btnPushChecked.classList.toggle('hidden', checkedCount === 0);
-            btnClearDone.classList.toggle('hidden', doneCount === 0);
-            if (btnResetPushed) btnResetPushed.classList.toggle('hidden', doneCount === 0);
-            empty.classList.toggle('hidden', scoutedEvents.length > 0);
-
-            list.innerHTML = '';
-            scoutedEvents.forEach((ev, idx) => {
-                const card = document.createElement('div');
-                card.className = `p-4 rounded-2xl border transition space-y-3 ${ev.pushed ? 'bg-emerald-50/40 border-emerald-200 opacity-75' : (ev.selected ? 'bg-white border-indigo-200 shadow-sm' : 'bg-slate-50 border-slate-200 opacity-70')}`;
-                const fileInputId = `cardFile_${idx}`;
-
-                const handlesHtml = (ev.matchedHandles || []).map(h =>
-                    `<a href="${h.igUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-pink-50 text-pink-700 border border-pink-200 hover:bg-pink-100 transition">📸 ${h.tag}</a>`
-                ).join('');
-
-                card.innerHTML = `
-                    <div class="flex items-start justify-between gap-2">
-                        <div class="flex items-start gap-2.5 flex-grow">
-                            <input type="checkbox" ${ev.selected ? 'checked' : ''} onchange="scoutedEvents[${idx}].selected = this.checked; saveSandboxToFirebase(); window.renderScoutedResults();" class="mt-1 w-4 h-4 accent-indigo-600 rounded cursor-pointer">
-                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 flex-grow">
-                                <input type="date" value="${ev.date}" onchange="scoutedEvents[${idx}].date = this.value; mergeAndSortSandbox([]);" class="p-1.5 border border-slate-200 rounded-lg text-xs font-mono bg-slate-50">
-                                <input type="text" value="${ev.eventName.replace(/"/g, '&quot;')}" onchange="scoutedEvents[${idx}].eventName = this.value; saveSandboxToFirebase();" placeholder="Event Name" class="p-1.5 border border-slate-200 rounded-lg text-xs font-bold text-indigo-950">
-                                <input type="text" value="${(ev.location || '').replace(/"/g, '&quot;')}" onchange="scoutedEvents[${idx}].location = this.value; saveSandboxToFirebase();" placeholder="📍 Venue" class="p-1.5 border border-slate-200 rounded-lg text-xs text-slate-700">
-                            </div>
-                        </div>
-                        <button onclick="window.removeSandboxItem(${idx})" title="Remove" class="text-slate-400 hover:text-rose-600 text-xs font-bold px-1.5 py-1">✕</button>
-                    </div>
-
-                    ${handlesHtml ? `<div class="flex flex-wrap gap-1.5 pl-6">${handlesHtml}</div>` : ''}
-
-                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 pl-6">
-                        <div class="sm:col-span-8 space-y-1.5">
-                            <div class="flex justify-between items-center">
-                                <span class="text-[10px] font-bold text-slate-400 uppercase">IG Caption / Description</span>
-                                <button onclick="window.autoTagCardDescription(${idx})" class="text-[10px] font-bold text-indigo-600 hover:underline">🏷️ Auto-Tag</button>
-                            </div>
-                            <textarea rows="4" onchange="scoutedEvents[${idx}].rawDescription = this.value; saveSandboxToFirebase();" class="w-full p-2 border border-slate-200 rounded-xl text-xs leading-relaxed outline-none focus:border-indigo-500">${ev.rawDescription || ''}</textarea>
-                        </div>
-
-                        <div class="sm:col-span-4 flex flex-col justify-between bg-slate-50 border border-slate-200 rounded-xl p-2">
-                            <input type="file" id="${fileInputId}" accept="image/*,video/*" class="hidden" onchange="if(this.files[0]) window.attachFlyerToCard(${idx}, this.files[0])">
-                            ${(ev.flyerDataUrl || ev.flyerUrl) ? `
-                                <div class="relative flex-grow flex items-center justify-center bg-slate-900 rounded-lg overflow-hidden min-h-[90px]">
-                                    ${ev.isVideo
-                                        ? `<video src="${ev.flyerDataUrl || ev.flyerUrl}" class="max-h-28 w-full object-contain" muted loop autoplay playsinline></video>`
-                                        : `<img src="${ev.flyerDataUrl || ev.flyerUrl}" class="max-h-28 w-full object-contain" alt="Flyer">`
-                                    }
-                                </div>
-                                <div class="flex gap-1 mt-1.5">
-                                    <button onclick="document.getElementById('${fileInputId}').click()" class="flex-1 py-1 bg-white border border-slate-300 rounded text-[10px] font-bold text-slate-700 hover:bg-slate-100">Change</button>
-                                    ${!ev.isVideo && ev.flyerDataUrl ? `<button onclick="window.extractTextFromCardFlyer(${idx})" class="flex-1 py-1 bg-indigo-50 border border-indigo-200 rounded text-[10px] font-bold text-indigo-700 hover:bg-indigo-100">👁️ Read</button>` : ''}
-                                </div>
-                            ` : `
-                                <div onclick="document.getElementById('${fileInputId}').click()" class="flex-grow border-2 border-dashed border-slate-300 hover:border-indigo-400 rounded-lg flex flex-col items-center justify-center text-center p-2 cursor-pointer transition min-h-[90px]">
-                                    <span class="text-lg">🖼️</span>
-                                    <span class="text-[10px] font-bold text-slate-600 mt-1">Attach Flyer / Video</span>
-                                </div>
-                            `}
-                        </div>
-                    </div>
-
-                    <div class="flex justify-end items-center gap-2 pl-6 pt-1 border-t border-slate-100">
-                        ${ev.pushed
-                            ? `<span class="text-xs font-bold text-emerald-700">✅ Pushed</span><button onclick="window.pushSingleToSchedule(${idx})" class="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold rounded-xl transition">🔄 Re-Push</button>`
-                            : `<button onclick="window.pushSingleToSchedule(${idx})" class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-sm transition">🚀 Push to FMW</button>`
-                        }
-                    </div>
-                `;
-                list.appendChild(card);
-            });
-        };
-
-        window.resetAllPushedFlags = () => {
-            scoutedEvents.forEach(e => { e.pushed = false; e.selected = true; });
-            saveSandboxToFirebase();
-            window.renderScoutedResults();
-            window.showToast("Unlocked all items for re-pushing!", "🔄");
-        };
-
-        window.renderQuickTagLookup = () => {
-            const q = (document.getElementById('quickTagLookupInput')?.value || '').trim().toLowerCase();
-            const res = document.getElementById('quickTagLookupResults');
-            const dbCount = document.getElementById('dbCountSpan');
-            if (dbCount) dbCount.textContent = Object.keys(nameTagDatabase).length;
-            if (!res) return;
-
-            const entries = Object.entries(nameTagDatabase)
-                .filter(([name, info]) => !q || name.toLowerCase().includes(q) || (info.tag || '').toLowerCase().includes(q))
-                .slice(0, 24);
-
-            res.innerHTML = entries.map(([name, info]) => {
-                const handle = (info.tag || '').replace(/^@/, '');
-                return `<a href="https://www.instagram.com/${handle}/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 hover:bg-pink-50 text-slate-700 hover:text-pink-700 border border-slate-200 transition">📸 ${name}</a>`;
-            }).join('');
-        };
-
-        function findIgHandleForVenue(venueName) {
+        function findIgForVenue(venueName) {
             if (!venueName) return null;
             const low = venueName.toLowerCase().trim();
+            // 1. Check saved manual links first
+            const manualTagName = (scoutPrefs.manualVenueLinks || {})[low];
+            if (manualTagName && nameTagDatabase[manualTagName]?.tag) {
+                const h = cleanHandle(nameTagDatabase[manualTagName].tag);
+                if (h) return { handle: h, tag: `@${h}`, url: `https://www.instagram.com/${h}/`, manual: true };
+            }
+            // 2. Fallback to automatic name match
             for (const [name, info] of Object.entries(nameTagDatabase)) {
-                if (!info.tag) continue;
+                if (!info?.tag) continue;
                 const nLow = name.toLowerCase().trim();
                 if (nLow === low || low.includes(nLow) || nLow.includes(low)) {
-                    const clean = info.tag.replace(/^@/, '').trim();
-                    if (clean) return { handle: clean, tag: info.tag };
+                    const h = cleanHandle(info.tag);
+                    if (h) return { handle: h, tag: `@${h}`, url: `https://www.instagram.com/${h}/` };
                 }
             }
             return null;
         }
 
-        window.renderMissingRegularsRadar = () => {
-            const period = document.getElementById('targetPeriodSelect')?.value;
-            const missingCont = document.getElementById('missingVenuesContainer');
-            const schedCont = document.getElementById('scheduledVenuesContainer');
-            if (!period || !missingCont || !schedCont) return;
-
-            const freq = {};
+        function buildFrequencyLists() {
+            // 1. Venues ordered by total appearances in history
+            const vMap = {};
             eventSchedule.forEach(e => {
                 const loc = (e.location || '').trim();
                 if (!loc || loc.toLowerCase() === 'koh phangan' || loc.toLowerCase() === 'location') return;
-                freq[loc] = (freq[loc] || 0) + 1;
+                vMap[loc] = (vMap[loc] || 0) + 1;
             });
+            frequentVenues = Object.entries(vMap)
+                .map(([name, count]) => ({
+                    name,
+                    key: name.toLowerCase(),
+                    count,
+                    ig: findIgForVenue(name)
+                }))
+                .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 
-            const topVenues = Object.entries(freq)
-                .filter(([, count]) => count >= 2)
-                .sort((a, b) => b[1] - a[1])
-                .slice(0, 22)
-                .map(([loc]) => loc);
+            // 2. DJs ordered by total appearances across event descriptions / titles / tags
+            const djEntries = Object.entries(nameTagDatabase).filter(([, info]) =>
+                (info?.category === 'DJ' || info?.category === 'Artist') && cleanHandle(info.tag)
+            );
+            const blobs = eventSchedule.map(e => `${e.eventName || ''} ${e.description || ''} ${e.postText || ''} ${e.tagsOnly || ''}`.toLowerCase());
 
-            const scheduledThisPeriod = eventSchedule
-                .filter(e => window.getPeriodForDate(e.date) === period)
-                .map(e => (e.location || '').toLowerCase());
+            frequentDjs = djEntries.map(([name, info]) => {
+                const h = cleanHandle(info.tag);
+                const nLow = name.toLowerCase();
+                const tagLow = `@${h.toLowerCase()}`;
+                let count = 0;
+                const nameRegex = new RegExp(`\\b${nLow.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
+                for (const b of blobs) {
+                    if (b.includes(tagLow) || nameRegex.test(b)) count++;
+                }
+                return {
+                    name,
+                    key: name.toLowerCase(),
+                    count,
+                    ig: { handle: h, tag: `@${h}`, url: `https://www.instagram.com/${h}/` }
+                };
+            }).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+        }
 
-            const missing = [];
-            const scheduled = [];
-
-            topVenues.forEach(v => {
-                const vLow = v.toLowerCase();
-                const isScheduled = scheduledThisPeriod.some(s => s.includes(vLow) || vLow.includes(s));
-                if (isScheduled) scheduled.push(v);
-                else missing.push(v);
-            });
-
-            document.getElementById('missingCountBadge').textContent = `${missing.length} Missing`;
-            document.getElementById('scheduledCountBadge').textContent = `${scheduled.length} Scheduled`;
-
-            missingCont.innerHTML = missing.length === 0
-                ? `<span class="text-xs text-emerald-700 font-bold">All top regular venues are scheduled for ${period}!</span>`
-                : missing.map(v => {
-                    const ig = findIgHandleForVenue(v);
-                    if (ig) {
-                        return `<a href="https://www.instagram.com/${ig.handle}/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 transition">📸 ${v} <span class="text-[10px] text-rose-500">${ig.tag}</span></a>`;
-                    }
-                    return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200">⚠️ ${v}</span>`;
-                }).join('');
-
-            schedCont.innerHTML = scheduled.map(v =>
-                `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">✓ ${v}</span>`
-            ).join('');
+        window.toggleStar = async (type, key) => {
+            const arr = type === 'venues' ? scoutPrefs.starredVenues : scoutPrefs.starredDjs;
+            const idx = arr.indexOf(key);
+            if (idx > -1) arr.splice(idx, 1);
+            else arr.push(key);
+            if (type === 'venues') window.renderVenuesList();
+            else window.renderDjsList();
+            await savePrefs();
         };
 
-        document.addEventListener('paste', (e) => {
-            const items = e.clipboardData?.items || [];
-            for (const item of items) {
-                if (item.type.startsWith('image/')) {
-                    const file = item.getAsFile();
-                    if (file) processImageFile(file);
-                    break;
-                }
+        window.toggleChecked = async (type, key) => {
+            const period = getCurrentPeriod();
+            const map = type === 'venues' ? scoutPrefs.checkedVenuesByPeriod : scoutPrefs.checkedDjsByPeriod;
+            if (!map[period]) map[period] = [];
+            const arr = map[period];
+            const idx = arr.indexOf(key);
+            if (idx > -1) arr.splice(idx, 1);
+            else arr.push(key);
+            if (type === 'venues') window.renderVenuesList();
+            else window.renderDjsList();
+            await savePrefs();
+        };
+
+        window.resetChecked = async (type) => {
+            const period = getCurrentPeriod();
+            if (type === 'venues') scoutPrefs.checkedVenuesByPeriod[period] = [];
+            else scoutPrefs.checkedDjsByPeriod[period] = [];
+            if (type === 'venues') window.renderVenuesList();
+            else window.renderDjsList();
+            await savePrefs();
+            showToast(`Reset checked ${type} for ${period}`);
+        };
+
+        window.renderVenuesList = () => {
+            const container = document.getElementById('venuesListContainer');
+            const stats = document.getElementById('venueStatsText');
+            const period = getCurrentPeriod();
+            const q = (document.getElementById('venueSearchInput')?.value || '').toLowerCase();
+            const hideChecked = document.getElementById('hideCheckedVenues')?.checked;
+
+            const starredSet = new Set(scoutPrefs.starredVenues || []);
+            const checkedSet = new Set((scoutPrefs.checkedVenuesByPeriod || {})[period] || []);
+            const scheduledThisPeriod = eventSchedule
+                .filter(e => getPeriodForDate(e.date) === period)
+                .map(e => (e.location || '').toLowerCase());
+
+            const filtered = frequentVenues
+                .filter(v => (!q || v.name.toLowerCase().includes(q) || (v.ig?.tag || '').toLowerCase().includes(q)))
+                .filter(v => !hideChecked || !checkedSet.has(v.key))
+                .sort((a, b) => {
+                    const sa = starredSet.has(a.key) ? 1 : 0;
+                    const sb = starredSet.has(b.key) ? 1 : 0;
+                    if (sa !== sb) return sb - sa;
+                    return b.count - a.count;
+                });
+
+            const checkedCount = frequentVenues.filter(v => checkedSet.has(v.key)).length;
+            stats.textContent = `${checkedCount} / ${frequentVenues.length} checked for ${period} • ${starredSet.size} starred`;
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 italic py-6 text-center">No matching venues.</p>`;
+                return;
             }
-        });
+
+            container.innerHTML = filtered.map(v => {
+                const isStar = starredSet.has(v.key);
+                const isDone = checkedSet.has(v.key);
+                const isScheduled = scheduledThisPeriod.some(s => s && (s.includes(v.key) || v.key.includes(s)));
+                const safeKey = encodeURIComponent(v.key).replace(/'/g, '%27');
+                return `
+                    <div class="flex items-center justify-between gap-2 p-2 rounded-xl border transition ${isDone ? 'bg-slate-50 border-slate-100 opacity-55' : (isStar ? 'bg-amber-50/60 border-amber-200' : 'bg-white border-slate-200 hover:border-indigo-200')}">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <button onclick="window.toggleStar('venues', decodeURIComponent('${safeKey}'))" title="Star as Priority" class="text-sm leading-none px-1 ${isStar ? 'text-amber-500' : 'text-slate-300 hover:text-amber-400'}">★</button>
+                            <button onclick="window.toggleChecked('venues', decodeURIComponent('${safeKey}'))" title="Mark Checked" class="w-5 h-5 rounded-md border flex items-center justify-center text-[10px] font-black transition shrink-0 ${isDone ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-white border-slate-300 text-transparent hover:border-emerald-500'}">✓</button>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <span class="text-xs font-bold truncate ${isDone ? 'line-through text-slate-500' : 'text-slate-900'}">${v.name}</span>
+                                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700">${v.count}</span>
+                                    ${isScheduled ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">✓ Sched</span>` : ''}
+                                </div>
+                            </div>
+                        </div>
+                        ${v.ig
+                            ? `<a href="${v.ig.url}" target="_blank" rel="noopener noreferrer" class="shrink-0 px-2.5 py-1 rounded-lg bg-pink-50 hover:bg-pink-100 text-pink-700 border border-pink-200 text-[10px] font-bold transition">📸 ${v.ig.tag}</a>`
+                            : `<button onclick="window.openLinkIgModal(decodeURIComponent('${safeKey}'), decodeURIComponent('${encodeURIComponent(v.name).replace(/'/g, '%27')}'))" class="shrink-0 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-bold transition">+ Link IG</button>`
+                        }
+                    </div>
+                `;
+            }).join('');
+        };
+
+        window.openLinkIgModal = (venueKey, venueName) => {
+            activeLinkVenueKey = venueKey;
+            document.getElementById('linkIgVenueLabel').textContent = venueName;
+            document.getElementById('linkIgSearchInput').value = venueName.split(' ')[0] || '';
+            const hasManual = !!(scoutPrefs.manualVenueLinks || {})[venueKey];
+            document.getElementById('unlinkIgBtn').classList.toggle('hidden', !hasManual);
+            const modal = document.getElementById('linkIgModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            window.renderLinkIgOptions();
+            document.getElementById('linkIgSearchInput').focus();
+        };
+
+        window.closeLinkIgModal = () => {
+            activeLinkVenueKey = null;
+            const modal = document.getElementById('linkIgModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.renderLinkIgOptions = () => {
+            const list = document.getElementById('linkIgOptionsList');
+            const q = (document.getElementById('linkIgSearchInput')?.value || '').toLowerCase().trim();
+            const entries = Object.entries(nameTagDatabase)
+                .filter(([name, info]) => {
+                    const h = cleanHandle(info?.tag);
+                    if (!h) return false;
+                    if (!q) return true;
+                    return name.toLowerCase().includes(q) || h.toLowerCase().includes(q);
+                })
+                .sort((a, b) => a[0].localeCompare(b[0]))
+                .slice(0, 60);
+
+            if (entries.length === 0) {
+                list.innerHTML = `<p class="text-xs text-slate-400 italic py-4 text-center">No matching tags found in DB.</p>`;
+                return;
+            }
+            list.innerHTML = entries.map(([name, info]) => {
+                const h = cleanHandle(info.tag);
+                const encName = encodeURIComponent(name).replace(/'/g, '%27');
+                return `
+                    <button onclick="window.selectLinkIgOption(decodeURIComponent('${encName}'))" class="w-full flex items-center justify-between gap-2 p-2 rounded-xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/50 text-left transition">
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold text-slate-900 truncate">${name}</div>
+                            <div class="text-[10px] text-slate-500">${info.category || 'Tag'}</div>
+                        </div>
+                        <span class="text-[10px] font-bold text-pink-700 bg-pink-50 border border-pink-200 px-2 py-0.5 rounded-lg shrink-0">@${h}</span>
+                    </button>
+                `;
+            }).join('');
+        };
+
+        window.selectLinkIgOption = async (tagDbName) => {
+            if (!activeLinkVenueKey) return;
+            if (!scoutPrefs.manualVenueLinks) scoutPrefs.manualVenueLinks = {};
+            scoutPrefs.manualVenueLinks[activeLinkVenueKey] = tagDbName;
+            window.closeLinkIgModal();
+            buildFrequencyLists();
+            window.renderVenuesList();
+            await savePrefs();
+            showToast(`Linked to ${tagDbName}`);
+        };
+
+        window.unlinkVenueIg = async () => {
+            if (!activeLinkVenueKey || !scoutPrefs.manualVenueLinks) return;
+            delete scoutPrefs.manualVenueLinks[activeLinkVenueKey];
+            window.closeLinkIgModal();
+            buildFrequencyLists();
+            window.renderVenuesList();
+            await savePrefs();
+            showToast('Link removed');
+        };
+
+        window.renderDjsList = () => {
+            const container = document.getElementById('djsListContainer');
+            const stats = document.getElementById('djStatsText');
+            const period = getCurrentPeriod();
+            const q = (document.getElementById('djSearchInput')?.value || '').toLowerCase();
+            const hideChecked = document.getElementById('hideCheckedDjs')?.checked;
+
+            const starredSet = new Set(scoutPrefs.starredDjs || []);
+            const checkedSet = new Set((scoutPrefs.checkedDjsByPeriod || {})[period] || []);
+
+            const filtered = frequentDjs
+                .filter(d => (!q || d.name.toLowerCase().includes(q) || d.ig.tag.toLowerCase().includes(q)))
+                .filter(d => !hideChecked || !checkedSet.has(d.key))
+                .sort((a, b) => {
+                    const sa = starredSet.has(a.key) ? 1 : 0;
+                    const sb = starredSet.has(b.key) ? 1 : 0;
+                    if (sa !== sb) return sb - sa;
+                    return b.count - a.count;
+                });
+
+            const checkedCount = frequentDjs.filter(d => checkedSet.has(d.key)).length;
+            stats.textContent = `${checkedCount} / ${frequentDjs.length} checked for ${period} • ${starredSet.size} starred`;
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 italic py-6 text-center">No matching DJs.</p>`;
+                return;
+            }
+
+            container.innerHTML = filtered.slice(0, 120).map(d => {
+                const isStar = starredSet.has(d.key);
+                const isDone = checkedSet.has(d.key);
+                const safeKey = encodeURIComponent(d.key).replace(/'/g, '%27');
+                return `
+                    <div class="flex items-center justify-between gap-2 p-2 rounded-xl border transition ${isDone ? 'bg-slate-50 border-slate-100 opacity-55' : (isStar ? 'bg-amber-50/60 border-amber-200' : 'bg-white border-slate-200 hover:border-pink-200')}">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <button onclick="window.toggleStar('djs', decodeURIComponent('${safeKey}'))" title="Star as Priority" class="text-sm leading-none px-1 ${isStar ? 'text-amber-500' : 'text-slate-300 hover:text-amber-400'}">★</button>
+                            <button onclick="window.toggleChecked('djs', decodeURIComponent('${safeKey}'))" title="Mark Checked" class="w-5 h-5 rounded-md border flex items-center justify-center text-[10px] font-black transition shrink-0 ${isDone ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-white border-slate-300 text-transparent hover:border-emerald-500'}">✓</button>
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <span class="text-xs font-bold truncate ${isDone ? 'line-through text-slate-500' : 'text-slate-900'}">${d.name}</span>
+                                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-pink-50 text-pink-700">${d.count}</span>
+                            </div>
+                        </div>
+                        <a href="${d.ig.url}" target="_blank" rel="noopener noreferrer" class="shrink-0 px-2.5 py-1 rounded-lg bg-pink-50 hover:bg-pink-100 text-pink-700 border border-pink-200 text-[10px] font-bold transition">📸 ${d.ig.tag}</a>
+                    </div>
+                `;
+            }).join('');
+        };
+
+        window.parseQuickPaste = () => {
+            const raw = (document.getElementById('quickPasteText')?.value || '').trim();
+            const out = document.getElementById('parsedMatchesContainer');
+            if (!raw) {
+                out.innerHTML = `<span class="text-xs text-slate-400 italic">Matched venues & DJs will appear here instantly as clickable IG buttons...</span>`;
+                return;
+            }
+            const low = raw.toLowerCase();
+            const matched = [];
+            const seen = new Set();
+
+            Object.entries(nameTagDatabase).forEach(([name, info]) => {
+                const h = cleanHandle(info?.tag);
+                if (!name || !h) return;
+                const esc = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                if (new RegExp(`\\b${esc}\\b`, 'i').test(low) || low.includes(`@${h.toLowerCase()}`)) {
+                    if (!seen.has(h.toLowerCase())) {
+                        seen.add(h.toLowerCase());
+                        matched.push({ name, tag: `@${h}`, url: `https://www.instagram.com/${h}/`, category: info.category || 'Other' });
+                    }
+                }
+            });
+
+            if (matched.length === 0) {
+                out.innerHTML = `<span class="text-xs text-amber-600 font-medium">No matching venues or DJs from your Tag DB found in this text.</span>`;
+                return;
+            }
+
+            out.innerHTML = matched.map(m => {
+                const isVenue = m.category === 'Venue' || m.category === 'Presenter';
+                const style = isVenue
+                    ? 'bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border-indigo-200'
+                    : 'bg-pink-50 hover:bg-pink-100 text-pink-800 border-pink-200';
+                return `<a href="${m.url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold border transition ${style}">${isVenue ? '📍' : '🎧'} ${m.name} <span class="text-[10px] opacity-75">${m.tag}</span></a>`;
+            }).join('');
+        };
+
+        window.renderAll = () => {
+            window.renderVenuesList();
+            window.renderDjsList();
+        };
 
         async function initScoutApp() {
             if (!window.fb) {
                 setTimeout(initScoutApp, 200);
                 return;
             }
-            const statusBadge = document.getElementById('fbStatusBadge');
+            const badge = document.getElementById('fbStatusBadge');
             try {
-                const { initializeApp, getAuth, signInAnonymously, getFirestore, getStorage, doc, getDoc, getDocs, collection } = window.fb;
+                const { initializeApp, getAuth, signInAnonymously, getFirestore, doc, getDoc, getDocs, collection } = window.fb;
                 const app = initializeApp(FIREBASE_CONFIG);
-                auth = getAuth(app);
+                await signInAnonymously(getAuth(app));
                 db = getFirestore(app);
-                storage = getStorage(app);
-                await signInAnonymously(auth);
 
-                const tagSnap = await getDoc(doc(db, 'name_tag_database', 'main'));
-                if (tagSnap.exists() && tagSnap.data().data) {
-                    nameTagDatabase = tagSnap.data().data;
+                const [tagSnap, prefSnap, schedSnaps] = await Promise.all([
+                    getDoc(doc(db, 'name_tag_database', 'main')),
+                    getDoc(doc(db, 'scout_prefs', 'main')),
+                    getDocs(collection(db, 'event_schedule'))
+                ]);
+
+                if (tagSnap.exists() && tagSnap.data().data) nameTagDatabase = tagSnap.data().data;
+                if (prefSnap.exists()) {
+                    const p = prefSnap.data();
+                    scoutPrefs = {
+                        starredVenues: Array.isArray(p.starredVenues) ? p.starredVenues : [],
+                        starredDjs: Array.isArray(p.starredDjs) ? p.starredDjs : [],
+                        checkedVenuesByPeriod: p.checkedVenuesByPeriod || {},
+                        checkedDjsByPeriod: p.checkedDjsByPeriod || {},
+                        manualVenueLinks: p.manualVenueLinks || {}
+                    };
                 }
 
-                const globSnap = await getDoc(doc(db, 'global_tags', 'main'));
-                if (globSnap.exists() && globSnap.data().tags) {
-                    globalTagsString = globSnap.data().tags;
-                }
-
-                const schedSnaps = await getDocs(collection(db, 'event_schedule'));
                 const chunks = [];
                 schedSnaps.forEach(d => {
                     if (d.id.startsWith('chunk_')) chunks.push(d.data());
@@ -1009,26 +578,20 @@ Rules:
                 eventSchedule = [];
                 chunks.forEach(c => { if (Array.isArray(c.events)) eventSchedule.push(...c.events); });
 
-                const sandboxSnap = await getDoc(doc(db, 'scout_sandbox', 'main'));
-                if (sandboxSnap.exists() && Array.isArray(sandboxSnap.data().events)) {
-                    scoutedEvents = deduplicateSandboxList(sandboxSnap.data().events);
-                }
-
                 const periodSel = document.getElementById('targetPeriodSelect');
                 const todayIso = new Date().toISOString().split('T')[0];
                 const defaultPeak = PEAK_DATES.find(p => p.date >= todayIso) || PEAK_DATES[PEAK_DATES.length - 1];
                 periodSel.innerHTML = PEAK_DATES.map(p => `<option value="${p.name}" ${p.name === defaultPeak.name ? 'selected' : ''}>${p.name} Period</option>`).join('');
 
-                statusBadge.className = "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200";
-                statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Live Synced`;
+                buildFrequencyLists();
+                window.renderAll();
 
-                window.renderQuickTagLookup();
-                window.renderMissingRegularsRadar();
-                window.renderScoutedResults();
+                badge.className = "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200";
+                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Synced`;
             } catch (err) {
                 console.error("Scout init error:", err);
-                statusBadge.className = "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200";
-                statusBadge.textContent = "Sync Error";
+                badge.className = "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200";
+                badge.textContent = "Sync Error";
             }
         }
 
